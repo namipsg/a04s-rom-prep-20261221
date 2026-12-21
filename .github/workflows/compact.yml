@@ -1,0 +1,55 @@
+name: Compress verified ROM for transfer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out preparation files
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Free disposable runner space
+        run: |
+          test "$GITHUB_ACTIONS" = true
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - name: Retrieve the existing verified image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 50753980970 --repo namipsg/a04s-rom-prep-20261221 --name a04s-lineage21-gapps-super --dir payload
+      - name: Verify and compress without changing the image
+        run: |
+          mkdir compact
+          /usr/bin/python3 - <<'PY'
+          import hashlib,json,pathlib,subprocess
+          source=pathlib.Path('payload/AP_A047F_LineageOS21_GApps_super.tar')
+          expected='993145958c7ad9bcdc2964fa6c4d80bc47cc030c4802c0440fd4a8f919ff3e47'
+          def digest(path):
+              value=hashlib.sha256()
+              with path.open('rb') as stream:
+                  for chunk in iter(lambda:stream.read(8*1024*1024),b''):
+                      value.update(chunk)
+              return value.hexdigest()
+          assert digest(source)==expected,'Original ROM checksum mismatch'
+          target=pathlib.Path('compact')/(source.name+'.xz')
+          with target.open('wb') as output:
+              subprocess.run(['xz','-T2','-3','-c',str(source)],stdout=output,check=True)
+          result={'original_tar_sha256':expected,'original_tar_bytes':source.stat().st_size,'compressed_name':target.name,'compressed_bytes':target.stat().st_size,'compressed_sha256':digest(target),'source_run':50753980970}
+          pathlib.Path('compact/compact-report.json').write_text(json.dumps(result,indent=2)+'\n')
+          print('COMPACT_RESULT='+json.dumps(result),flush=True)
+          source.unlink()
+          PY
+      - name: Save compact transport copy
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a04s-rom-compact
+          path: compact/
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
