@@ -1,0 +1,68 @@
+name: Prepare A04s ROM
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a04s-rom-preparation
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out preparation files
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check out pinned upstream
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: minhmc2007/Custom-Super-Maker
+          ref: e1721993ef1ad97524576647d4c00d993ddba60e
+          path: upstream
+          persist-credentials: false
+      - name: Free space on the disposable hosted runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_ACTIONS" = true
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h .
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends android-sdk-libsparse-utils lz4 unzip xz-utils jq file e2fsprogs
+      - name: Validate preparation code
+        run: python3 -m unittest -v
+      - name: Download, build, and verify
+        run: python3 prepare.py --upstream upstream --work "$RUNNER_TEMP/a04s-rom"
+      - name: Save preparation report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a04s-preparation-report
+          path: ${{ runner.temp }}/a04s-rom/report/
+          if-no-files-found: warn
+          retention-days: 3
+      - name: Save verified ROM image
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a04s-lineage21-gapps-super
+          path: ${{ runner.temp }}/a04s-rom/output/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+      - name: Save verified stock recovery files
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a04s-stock-recovery
+          path: ${{ runner.temp }}/a04s-rom/stock/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3

@@ -1,0 +1,24 @@
+{
+  "model": "SM-A047F",
+  "region": "FWD",
+  "firmware_version": "A047FXXSGEZH2/A047FOJMGEZH2/A047FXXSGEZH1/A047FXXSGEZH2",
+  "upstream_repository": "minhmc2007/Custom-Super-Maker",
+  "upstream_commit": "e1721993ef1ad97524576647d4c00d993ddba60e",
+  "samloader_version": "3.0.0",
+  "samloader_url": "https://github.com/topjohnwu/samloader-rs/releases/download/3.0.0/samloader-v3.0.0-linux-x86_64.zip",
+  "samloader_sha256": "da8517eaef5934df3717c76c6b4e383b269b145e1adece43674eb93097ab769e",
+  "gsi_filename": "lineage-21.0-20261109-UNOFFICIAL-arm64_bgN-signed.img.gz",
+  "gsi_url": "https://downloads.sourceforge.net/project/andyyan-gsi/lineage-21-pre-qpr2-td/lineage-21.0-20261109-UNOFFICIAL-arm64_bgN-signed.img.gz",
+  "gsi_sha256": "eb45ab0989a1967cd08606a360f189e68f043a4c3542cba41469498a351853f3",
+  "android_sdk": 34,
+  "google_apps": true,
+  "super_bytes": 6845104128,
+  "group": "group_basic",
+  "group_maximum_bytes": 6840909824,
+  "stock_partition_bytes": {
+    "system": 4613206016,
+    "vendor": 537047040,
+    "product": 1638653952,
+    "odm": 21389312
+  }
+}
