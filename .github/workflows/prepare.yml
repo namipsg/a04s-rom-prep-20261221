@@ -30,16 +30,16 @@ jobs:
           set -euo pipefail
           test "$GITHUB_ACTIONS" = true
           test "$RUNNER_ENVIRONMENT" = github-hosted
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache /usr/share/swift
           df -h .
       - name: Install build dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends android-sdk-libsparse-utils lz4 unzip xz-utils jq file e2fsprogs
       - name: Validate preparation code
-        run: python3 -m unittest -v
+        run: /usr/bin/python3 -m unittest -v
       - name: Download, build, and verify
-        run: python3 prepare.py --upstream upstream --work "$RUNNER_TEMP/a04s-rom"
+        run: /usr/bin/python3 prepare.py --upstream upstream --work "$RUNNER_TEMP/a04s-rom"
       - name: Save preparation report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

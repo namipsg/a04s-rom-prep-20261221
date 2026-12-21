@@ -130,8 +130,11 @@ def main():
     report = {'manifest': manifest, 'success': False, 'phone_operations_performed': False}
     stock_verified = False
     try:
-        if shutil.disk_usage(work).free < 45 * 1024 ** 3:
-            raise ValueError('At least 45 GiB free is required for validated image preparation')
+        report['initial_free_bytes'] = shutil.disk_usage(work).free
+        # With intermediates retired below, the largest valid image needs under
+        # 29 GiB at peak, including the complete stock recovery archives.
+        if report['initial_free_bytes'] < 32 * 1024 ** 3:
+            raise ValueError('At least 32 GiB free is required for validated image preparation')
         revision = run(['git', 'rev-parse', 'HEAD'], cwd=upstream, capture=True).stdout.strip()
         if revision != manifest['upstream_commit']:
             raise ValueError('Upstream checkout differs from the pinned commit')
@@ -210,6 +213,10 @@ def main():
         repacked = temp / 'repacked-super.img'
         run(['sudo', 'env', 'NO_COLOR=1', 'TERM=dumb', 'sh', '-e', './scripts/repacksuper.sh',
              '-s', '-r', temp, base, image, repacked], cwd=upstream)
+        # Metadata and original partition digests are now retained in the report.
+        # Release the base and duplicate GSI before expanding the output image.
+        shutil.rmtree(base)
+        image.unlink()
         repacked_raw = temp / 'repacked-super.raw'
         run(['simg2img', repacked, repacked_raw])
         if repacked_raw.stat().st_size != manifest['super_bytes']:
@@ -226,6 +233,8 @@ def main():
         if digest(check_dir / 'system.img') != report['gsi_raw_sha256']:
             raise ValueError('Output system does not match the inspected GSI')
         report['preserved_partition_sha256'] = actual
+        shutil.rmtree(check_dir)
+        repacked_raw.unlink()
         tar_path = output / 'AP_A047F_LineageOS21_GApps_super.tar'
         with tarfile.open(tar_path, 'w') as archive:
             archive.add(repacked, arcname='super.img', recursive=False)
